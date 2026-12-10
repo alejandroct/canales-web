@@ -17,6 +17,16 @@ Versión web de cálculos de hidráulica de canales al estilo de HCanales (unida
 | Máxima eficiencia | Máxima eficiencia hidráulica, mínima infiltración e intermedia |
 | Vertederos y orificios | Francis, rectangular general, triangular, Cipolletti, cresta ancha/Creager, orificios; Q↔H |
 
+## Informe en PDF
+
+Cada módulo tiene el botón **Informe PDF**: arma una memoria de cálculo genérica (sin logos ni
+marca) con los datos de entrada y los resultados que se ven en pantalla: carátula con proyecto,
+progresiva, elemento, fecha y revisión; objeto; metodología; datos de entrada; figuras y tablas
+numeradas; observaciones y firmas de quien elabora y revisa (con "Ing." y número de CIP).
+Los datos del proyecto se recuerdan para los siguientes informes. Se imprime con
+**Imprimir / Guardar como PDF** (A4); para que salga "Página X de Y", desactive los encabezados
+y pies de página del navegador.
+
 ## Importar secciones (Excel, Civil 3D)
 
 En **Sección por coordenadas → Importar Excel o Civil 3D…**:

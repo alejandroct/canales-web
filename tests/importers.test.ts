@@ -109,3 +109,13 @@ describe('polilíneas cerradas y comando LIST', () => {
     expect(ground).toEqual([[0, 2], [0, 0], [4, 0], [4, 2]]);
   });
 });
+
+describe('tablas con offsets reales', () => {
+  it('Excel/CSV conserva la X; un dibujo CAD se mide desde el primer punto', () => {
+    const tab = parseCadText('X\tY\n-2.01\t1.005\n0\t0\n5\t1.005');
+    expect(tab.tabular).toBe(true);
+    expect(shapeToSection(tab, { verticalExaggeration: 1 }).points[0]).toEqual([-2.01, 1.005]);
+    const cad = parseCadText('at point X=100 Y=5\nat point X=110 Y=4\nat point X=120 Y=5');
+    expect(shapeToSection(cad, { verticalExaggeration: 1 }).points[0]).toEqual([0, 5]);
+  });
+});

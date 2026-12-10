@@ -1,6 +1,7 @@
 import './styles.css';
 import { h } from './ui/dom';
 import { buildModules } from './ui/modules';
+import { openReportDialog } from './ui/report';
 import { clearAll, clearPrefix, getStored, setStored, storageAvailable } from './ui/store';
 
 const modules = buildModules();
@@ -13,10 +14,18 @@ for (const m of modules) {
   // Botón para volver a los valores iniciales del módulo
   m.el.querySelector('header')?.appendChild(
     h(
+      'div',
+      { class: 'head-actions' },
+      h(
+        'button',
+        { type: 'button', class: 'btn primary', title: 'Memoria de cálculo con los datos y resultados actuales, para imprimir o guardar como PDF', onclick: () => openReportDialog(m) },
+        'Informe PDF',
+      ),
+      h(
       'button',
       {
         type: 'button',
-        class: 'btn reset',
+        class: 'btn',
         title: 'Borra los datos guardados de este módulo y vuelve a los valores de ejemplo',
         onclick: () => {
           if (!confirm(`¿Restablecer los valores de "${m.title}"? Se borrarán los datos guardados de este módulo.`)) return;
@@ -25,6 +34,7 @@ for (const m of modules) {
         },
       },
       'Restablecer valores',
+      ),
     ),
   );
   main.appendChild(m.el);

@@ -206,6 +206,8 @@ export interface DxfToSectionOptions {
 export interface CadShape {
   points: XY[];
   closed: boolean;
+  /** Puntos de una tabla (Excel/CSV) con offsets reales: se conservan, no se miden desde el primer punto. */
+  tabular?: boolean;
 }
 
 export interface SectionFromShape {
@@ -278,7 +280,7 @@ export function shapeToSection(shape: CadShape, o: DxfToSectionOptions): Section
   } else if (pts[0][0] > pts[pts.length - 1][0]) {
     pts = pts.reverse();
   }
-  const x0 = pts[0][0];
+  const x0 = shape.tabular ? 0 : pts[0][0];
   const ymin = Math.min(...pts.map((p) => p[1]));
   const base = o.bottomElevation ?? ymin;
   const z = (y: number) => base + (y - ymin) / o.verticalExaggeration;
@@ -338,7 +340,7 @@ export function parseCadText(text: string): CadShape {
     const closed = /\b(closed|cerrad[ao])\b/i.test(text) && !/\b(open|abiert[ao])\b/i.test(text);
     return { points: pts, closed };
   }
-  return { points: parseXYText(text), closed: false };
+  return { points: parseXYText(text), closed: false, tabular: true };
 }
 
 /** Deja solo los puntos entre dos offsets (con interpolación en los bordes) y ordena de izquierda a derecha. */

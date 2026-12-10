@@ -214,7 +214,7 @@ export function importPanel(onLoad: (r: ImportResult) => void, onClose: () => vo
     fillColumns();
     const name = src.name.replace(/\.[^.]+$/, '');
     buildShape(
-      () => ({ points: sheetPoints(usable[Number(sheetSel.value)].rows, Number(xSel.value), Number(ySel.value)), closed: false }),
+      () => ({ points: sheetPoints(usable[Number(sheetSel.value)].rows, Number(xSel.value), Number(ySel.value)), closed: false, tabular: true }),
       name,
       h(
         'div',
