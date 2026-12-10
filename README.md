@@ -27,3 +27,9 @@ npm run build    # genera dist/ (sitio estático)
 ```
 
 El motor de cálculo está en `src/engine/` (sin dependencias del DOM) y la interfaz en `src/ui/`.
+
+## Despliegue en Vercel
+
+Importe el repositorio en Vercel: se detecta como proyecto Vite (`vercel.json` fija
+`npm run build` y la carpeta `dist`). La navegación usa rutas con `#`, así que no
+necesita reglas de reescritura.
