@@ -1,5 +1,6 @@
 import { HydraulicError, SECTION_LABELS, SectionKind, SectionSpec } from '../engine';
 import { FieldSet, h, NumFieldDef, select } from './dom';
+import { getChoice, getStoredText, setStored } from './store';
 
 export const SECTION_FIELDS: Record<SectionKind, NumFieldDef[]> = {
   rectangular: [{ key: 'b', label: 'Ancho de solera b', unit: 'm', value: 1 }],
@@ -55,9 +56,14 @@ export class SectionInput {
   private pointsBox: HTMLElement;
   private pointsArea: HTMLTextAreaElement;
 
-  constructor(kind: SectionKind = 'trapezoidal', private onKindChange?: (k: SectionKind) => void) {
-    this.kind = kind;
-    this.fields = new FieldSet(this.defs(), 'Sección');
+  /**
+   * @param storeKey prefijo para guardar en el navegador el tipo de sección, sus parámetros
+   *                 y los puntos de la sección irregular (p. ej. "normal.sec").
+   */
+  constructor(kind: SectionKind = 'trapezoidal', private onKindChange?: (k: SectionKind) => void, storeKey?: string) {
+    this.kind = storeKey ? getChoice(`${storeKey}.kind`, Object.keys(SECTION_LABELS) as SectionKind[], kind) : kind;
+    kind = this.kind;
+    this.fields = new FieldSet(this.defs(), 'Sección', storeKey);
     const sel = select<SectionKind>(
       'Tipo de sección',
       (Object.keys(SECTION_LABELS) as SectionKind[]).map((k) => [k, SECTION_LABELS[k]]),
@@ -69,11 +75,13 @@ export class SectionInput {
         this.pointsBox.hidden = k !== 'irregular';
         this.onKindChange?.(k);
       },
+      storeKey ? `${storeKey}.kind` : undefined,
     );
     this.fields.el.insertBefore(sel.el, this.fields.el.children[1] ?? null);
     const id = `p-${Math.random().toString(36).slice(2, 9)}`;
     this.pointsArea = h('textarea', { id, rows: 9, spellcheck: false, class: 'points' }) as HTMLTextAreaElement;
-    this.pointsArea.value = DEFAULT_POINTS;
+    this.pointsArea.value = (storeKey && getStoredText(`${storeKey}.points`)) || DEFAULT_POINTS;
+    if (storeKey) this.pointsArea.addEventListener('input', () => setStored(`${storeKey}.points`, this.pointsArea.value));
     this.pointsBox = h(
       'div',
       { class: 'field' },

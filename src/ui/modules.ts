@@ -35,6 +35,7 @@ import { dataTable, FieldSet, fmt, h, kvTable, Module, moduleLayout, noteBox, Ro
 import { drawProfile, drawSection } from './drawings';
 import { SectionInput } from './sectionInput';
 import { coordsModule } from './coordsModule';
+import { getChoice } from './store';
 
 function stateRows(st: FlowState, label = 'Tirante y'): Row[] {
   return [
@@ -69,7 +70,7 @@ const fig = (svg: SVGElement, caption: string) => h('figure', { class: 'section-
 // ---------------------------------------------------------------------------
 
 function normalModule(): Module {
-  const sec = new SectionInput('trapezoidal');
+  const sec = new SectionInput('trapezoidal', undefined, 'normal.sec');
   const data = new FieldSet(
     [
       { key: 'Q', label: 'Caudal Q', unit: 'm³/s', value: 1.5 },
@@ -77,6 +78,7 @@ function normalModule(): Module {
       { key: 'S', label: 'Pendiente S', unit: 'm/m', value: 0.001 },
     ],
     'Datos',
+    'normal.data',
   );
   const m = moduleLayout(
     'Cálculo del tirante normal',
@@ -99,13 +101,14 @@ function normalModule(): Module {
 }
 
 function criticalModule(): Module {
-  const sec = new SectionInput('trapezoidal');
+  const sec = new SectionInput('trapezoidal', undefined, 'critico.sec');
   const data = new FieldSet(
     [
       { key: 'Q', label: 'Caudal Q', unit: 'm³/s', value: 1.5 },
       { key: 'n', label: 'Rugosidad n (opcional, para Sc)', value: 0.014, hint: 'Déjelo vacío si no necesita la pendiente crítica.' },
     ],
     'Datos',
+    'critico.data',
   );
   const m = moduleLayout(
     'Cálculo del tirante crítico',
@@ -126,14 +129,15 @@ function criticalModule(): Module {
 }
 
 function jumpModule(): Module {
-  const sec = new SectionInput('rectangular');
-  let which: 'y1' | 'y2' = 'y1';
+  const sec = new SectionInput('rectangular', undefined, 'resalto.sec');
+  let which = getChoice<'y1' | 'y2'>('resalto.which', ['y1', 'y2'], 'y1');
   const data = new FieldSet(
     [
       { key: 'Q', label: 'Caudal Q', unit: 'm³/s', value: 4 },
       { key: 'y', label: 'Tirante conocido', unit: 'm', value: 0.3 },
     ],
     'Datos',
+    'resalto.data',
   );
   const sel = select<'y1' | 'y2'>(
     'El tirante conocido es',
@@ -143,6 +147,7 @@ function jumpModule(): Module {
     ],
     which,
     (v) => (which = v),
+    'resalto.which',
   );
   data.el.insertBefore(sel.el, data.el.children[1]);
   const m = moduleLayout(
@@ -183,8 +188,8 @@ function jumpModule(): Module {
 }
 
 function gvfModule(): Module {
-  const sec = new SectionInput('trapezoidal');
-  let method: GvfMethod = 'directo';
+  const sec = new SectionInput('trapezoidal', undefined, 'remanso.sec');
+  let method = getChoice<GvfMethod>('remanso.method', Object.keys(GVF_METHOD_LABELS) as GvfMethod[], 'directo');
   const data = new FieldSet(
     [
       { key: 'Q', label: 'Caudal Q', unit: 'm³/s', value: 6 },
@@ -193,6 +198,7 @@ function gvfModule(): Module {
       { key: 'y0', label: 'Tirante en la sección de control', unit: 'm', value: 2.5 },
     ],
     'Datos',
+    'remanso.data',
   );
   const stepDefs = {
     tramos: [
@@ -204,11 +210,11 @@ function gvfModule(): Module {
       { key: 'L', label: 'Longitud total a calcular', unit: 'm', value: 3000 },
     ],
   };
-  const steps = new FieldSet(stepDefs.tramos, 'Tramos');
+  const steps = new FieldSet(method === 'tramos-fijos' ? stepDefs.fijos : stepDefs.tramos, 'Tramos', 'remanso.steps');
   const sel = select<GvfMethod>('Método', (Object.keys(GVF_METHOD_LABELS) as GvfMethod[]).map((k) => [k, GVF_METHOD_LABELS[k]]), method, (v) => {
     method = v;
     steps.setFields(v === 'tramos-fijos' ? stepDefs.fijos : stepDefs.tramos);
-  });
+  }, 'remanso.method');
   steps.el.insertBefore(sel.el, steps.el.children[1]);
   const m = moduleLayout(
     'Curva de remanso (flujo gradualmente variado)',
@@ -251,7 +257,7 @@ function gvfModule(): Module {
 }
 
 function roughnessModule(): Module {
-  let method: CompositeMethod = 'horton-einstein';
+  let method = getChoice<CompositeMethod>('rugosidad.method', Object.keys(COMPOSITE_METHOD_LABELS) as CompositeMethod[], 'horton-einstein');
   const data = new FieldSet(
     [
       { key: 'Q', label: 'Caudal Q', unit: 'm³/s', value: 3 },
@@ -264,8 +270,9 @@ function roughnessModule(): Module {
       { key: 'n2', label: 'n del talud derecho', value: 0.018 },
     ],
     'Canal trapezoidal con rugosidad variable',
+    'rugosidad.data',
   );
-  const sel = select<CompositeMethod>('Rugosidad equivalente', (Object.keys(COMPOSITE_METHOD_LABELS) as CompositeMethod[]).map((k) => [k, COMPOSITE_METHOD_LABELS[k]]), method, (v) => (method = v));
+  const sel = select<CompositeMethod>('Rugosidad equivalente', (Object.keys(COMPOSITE_METHOD_LABELS) as CompositeMethod[]).map((k) => [k, COMPOSITE_METHOD_LABELS[k]]), method, (v) => (method = v), 'rugosidad.method');
   data.el.insertBefore(sel.el, data.el.children[1]);
   const m = moduleLayout(
     'Tirante normal con rugosidad compuesta',
@@ -322,6 +329,7 @@ function compoundModule(): Module {
       { key: 'n', label: 'n del cauce principal', value: 0.03 },
     ],
     'Cauce principal',
+    'compuesta.main',
   );
   const left = new FieldSet(
     [
@@ -330,6 +338,7 @@ function compoundModule(): Module {
       { key: 'n', label: 'Rugosidad n', value: 0.05 },
     ],
     'Berma izquierda',
+    'compuesta.left',
   );
   const right = new FieldSet(
     [
@@ -338,6 +347,7 @@ function compoundModule(): Module {
       { key: 'n', label: 'Rugosidad n', value: 0.05 },
     ],
     'Berma derecha',
+    'compuesta.right',
   );
   const m = moduleLayout(
     'Sección compuesta (cauce + llanuras de inundación)',
@@ -398,12 +408,12 @@ function compoundModule(): Module {
 }
 
 function designModule(): Module {
-  let unknown: DesignUnknown = 'b';
-  const data = new FieldSet([], 'Datos');
+  let unknown = getChoice<DesignUnknown>('diseno.unknown', Object.keys(DESIGN_UNKNOWN_LABELS) as DesignUnknown[], 'b');
+  const data = new FieldSet([], 'Datos', 'diseno.data');
   const sec = new SectionInput('trapezoidal', () => {
     if (!unknownsFor(sec.getKind()).includes(unknown)) unknown = 'S';
     rebuild();
-  });
+  }, 'diseno.sec');
   const allData = [
     { key: 'y', label: 'Tirante y', unit: 'm', value: 0.8 },
     { key: 'Q', label: 'Caudal Q', unit: 'm³/s', value: 2 },
@@ -412,11 +422,12 @@ function designModule(): Module {
   ];
   const selWrap = h('div', {});
   function rebuild() {
+    if (!unknownsFor(sec.getKind()).includes(unknown)) unknown = 'S';
     const opts = unknownsFor(sec.getKind()).map((k) => [k, DESIGN_UNKNOWN_LABELS[k]] as [DesignUnknown, string]);
     selWrap.replaceChildren(select<DesignUnknown>('Incógnita', opts, unknown, (v) => {
       unknown = v;
       rebuild();
-    }).el);
+    }, 'diseno.unknown').el);
     data.setFields(allData.filter((d) => d.key !== unknown));
     sec.setExcluded(unknown === 'z' ? ['z', 'z2'] : ['b', 'D', 'k'].includes(unknown) ? [unknown] : []);
   }
@@ -442,7 +453,7 @@ function designModule(): Module {
 }
 
 function efficiencyModule(): Module {
-  let crit: EfficiencyCriterion = 'meh';
+  let crit = getChoice<EfficiencyCriterion>('eficiencia.crit', Object.keys(EFFICIENCY_LABELS) as EfficiencyCriterion[], 'meh');
   const data = new FieldSet(
     [
       { key: 'Q', label: 'Caudal Q', unit: 'm³/s', value: 3 },
@@ -451,8 +462,9 @@ function efficiencyModule(): Module {
       { key: 'z', label: 'Talud z (0 = rectangular)', value: 1 },
     ],
     'Datos',
+    'eficiencia.data',
   );
-  const sel = select<EfficiencyCriterion>('Criterio', (Object.keys(EFFICIENCY_LABELS) as EfficiencyCriterion[]).map((k) => [k, EFFICIENCY_LABELS[k]]), crit, (v) => (crit = v));
+  const sel = select<EfficiencyCriterion>('Criterio', (Object.keys(EFFICIENCY_LABELS) as EfficiencyCriterion[]).map((k) => [k, EFFICIENCY_LABELS[k]]), crit, (v) => (crit = v), 'eficiencia.crit');
   data.el.insertBefore(sel.el, data.el.children[1]);
   const m = moduleLayout(
     'Máxima eficiencia hidráulica y mínima infiltración',
@@ -482,19 +494,26 @@ function efficiencyModule(): Module {
 }
 
 function weirModule(): Module {
-  let kind: WeirKind = 'rect-francis';
-  let mode: 'Q' | 'H' = 'Q';
+  let kind = getChoice<WeirKind>('vertederos.kind', Object.keys(WEIRS) as WeirKind[], 'rect-francis');
+  let mode = getChoice<'Q' | 'H'>('vertederos.mode', ['Q', 'H'], 'Q');
   const params = new FieldSet([], 'Geometría y coeficientes');
   const known = new FieldSet([], 'Dato');
   const rebuild = () => {
     const def = WEIRS[kind];
-    params.setFields(def.params.map((p) => ({ key: p.key, label: p.label, value: p.default, step: p.integer ? 1 : undefined })));
-    known.setFields(mode === 'Q' ? [{ key: 'v', label: def.headLabel, value: 0.3 }] : [{ key: 'v', label: 'Caudal Q', unit: 'm³/s', value: 0.3 }]);
+    // Cada estructura y cada modo guardan sus propios valores (los coeficientes difieren entre fórmulas).
+    params.setFields(
+      def.params.map((p) => ({ key: p.key, label: p.label, value: p.default, step: p.integer ? 1 : undefined })),
+      `vertederos.params.${kind}`,
+    );
+    known.setFields(
+      mode === 'Q' ? [{ key: 'v', label: def.headLabel, value: 0.3 }] : [{ key: 'v', label: 'Caudal Q', unit: 'm³/s', value: 0.3 }],
+      `vertederos.known.${kind}.${mode}`,
+    );
   };
   const kindSel = select<WeirKind>('Estructura', (Object.keys(WEIRS) as WeirKind[]).map((k) => [k, WEIRS[k].label]), kind, (v) => {
     kind = v;
     rebuild();
-  });
+  }, 'vertederos.kind');
   const modeSel = select<'Q' | 'H'>(
     'Calcular',
     [
@@ -506,6 +525,7 @@ function weirModule(): Module {
       mode = v;
       rebuild();
     },
+    'vertederos.mode',
   );
   rebuild();
   const m = moduleLayout(

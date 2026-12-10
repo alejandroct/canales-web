@@ -1,4 +1,5 @@
 /** Utilidades DOM mínimas (sin framework). */
+import { getStoredText, setStored } from './store';
 
 type Child = Node | string | number | null | undefined | false;
 type Attrs = Record<string, string | number | boolean | EventListener | undefined>;
@@ -58,14 +59,20 @@ export class FieldSet {
   private inputs = new Map<string, HTMLInputElement>();
   private listeners: (() => void)[] = [];
 
-  constructor(defs: NumFieldDef[], legend?: string) {
+  /**
+   * @param storeKey prefijo para guardar los valores en el navegador (p. ej. "normal.data");
+   *                 sin él, los valores no se guardan.
+   */
+  constructor(defs: NumFieldDef[], legend?: string, private storeKey?: string) {
     this.el = h('fieldset', { class: 'fields' }, legend ? h('legend', {}, legend) : null);
     this.setFields(defs);
   }
 
-  setFields(defs: NumFieldDef[]): void {
+  /** Cambia los campos. Si cambia `storeKey`, los valores no se arrastran del grupo anterior. */
+  setFields(defs: NumFieldDef[], storeKey?: string): void {
     const keep = new Map<string, string>();
-    for (const [k, inp] of this.inputs) keep.set(k, inp.value);
+    if (storeKey !== undefined && storeKey !== this.storeKey) this.storeKey = storeKey;
+    else for (const [k, inp] of this.inputs) keep.set(k, inp.value);
     for (const row of Array.from(this.el.querySelectorAll('.num-field'))) row.remove();
     this.inputs.clear();
     for (const d of defs) {
@@ -75,8 +82,11 @@ export class FieldSet {
         type: 'number',
         inputmode: 'decimal',
         step: d.step ?? 'any',
-        value: keep.get(d.key) ?? String(d.value),
-        oninput: () => this.emit(),
+        value: keep.get(d.key) ?? (this.storeKey ? getStoredText(`${this.storeKey}.${d.key}`) : undefined) ?? String(d.value),
+        oninput: () => {
+          if (this.storeKey) setStored(`${this.storeKey}.${d.key}`, inp.value);
+          this.emit();
+        },
       });
       this.inputs.set(d.key, inp);
       this.el.appendChild(
@@ -116,11 +126,19 @@ export function select<T extends string>(
   options: [T, string][],
   value: T,
   onChange: (v: T) => void,
+  /** Clave para guardar la opción elegida en el navegador. */
+  storeKey?: string,
 ): { el: HTMLElement; get: () => T } {
   const id = `s-${Math.random().toString(36).slice(2, 9)}`;
   const sel = h(
     'select',
-    { id, onchange: () => onChange(sel.value as T) },
+    {
+      id,
+      onchange: () => {
+        if (storeKey) setStored(storeKey, sel.value);
+        onChange(sel.value as T);
+      },
+    },
     ...options.map(([v, l]) => h('option', { value: v, selected: v === value }, l)),
   );
   return { el: h('div', { class: 'field' }, h('label', { for: id }, label), sel), get: () => sel.value as T };

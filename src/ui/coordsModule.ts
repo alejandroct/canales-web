@@ -20,6 +20,7 @@ import {
 } from '../engine';
 import { dataTable, errorBox, FieldSet, fmt, h, kvTable, Module, noteBox, s, select } from './dom';
 import { niceTicks } from './drawings';
+import { getChoice, getStored, setStored } from './store';
 
 interface RowState {
   a: string;
@@ -45,14 +46,31 @@ const num = (t: string): number => {
 };
 
 const COLS = ['a', 'b', 'n', 'divide'] as const;
+
+/** Valida filas leídas del almacenamiento local. */
+function isRows(v: unknown): boolean {
+  return (
+    Array.isArray(v) &&
+    v.length > 0 &&
+    v.every((r) => r && typeof r === 'object' && typeof r.a === 'string' && typeof r.b === 'string' && typeof r.n === 'string' && typeof r.divide === 'boolean')
+  );
+}
 type Exag = 'auto' | '1' | '2' | '5' | '10';
 
 export function coordsModule(): Module {
-  let rows: RowState[] = EXAMPLE.map((r) => ({ ...r }));
-  let unit: CoordUnit = 'm';
-  let mode: CoordMode = 'absolutas';
-  let calc: 'Q' | 'W' = 'Q';
-  let exag = 'auto' as Exag;
+  // Estado guardado en el navegador (si no hay, se carga el ejemplo)
+  let rows: RowState[] = getStored<RowState[]>('coordenadas.rows', EXAMPLE.map((r) => ({ ...r })), isRows).map((r) => ({ ...r }));
+  let unit = getChoice<CoordUnit>('coordenadas.unit', ['m', 'cm'], 'm');
+  let mode = getChoice<CoordMode>('coordenadas.mode', ['absolutas', 'diferenciales'], 'absolutas');
+  let calc = getChoice<'Q' | 'W'>('coordenadas.calc', ['Q', 'W'], 'Q');
+  let exag = getChoice<Exag>('coordenadas.exag', ['auto', '1', '2', '5', '10'], 'auto');
+  const save = () => {
+    setStored('coordenadas.rows', rows);
+    setStored('coordenadas.unit', unit);
+    setStored('coordenadas.mode', mode);
+    setStored('coordenadas.calc', calc);
+    setStored('coordenadas.exag', exag);
+  };
   let selected = -1;
 
   // -------------------------------------------------------------------------
@@ -265,7 +283,7 @@ export function coordsModule(): Module {
   // -------------------------------------------------------------------------
   // Datos hidráulicos
   // -------------------------------------------------------------------------
-  const hyd = new FieldSet([], 'Cálculo hidráulico');
+  const hyd = new FieldSet([], 'Cálculo hidráulico', 'coordenadas.hyd');
   const setHydFields = () =>
     hyd.setFields([
       { key: 'S', label: 'Pendiente S', unit: 'm/m', value: 0.001 },
@@ -325,6 +343,7 @@ export function coordsModule(): Module {
   }
 
   const refresh = () => {
+    save();
     out.replaceChildren();
     tbody.querySelectorAll('tr').forEach((tr, i) => tr.classList.toggle('sel', i === selected));
     let pts: PolyPoint[] = [];

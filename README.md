@@ -17,6 +17,14 @@ Versión web de cálculos de hidráulica de canales al estilo de HCanales (unida
 | Máxima eficiencia | Máxima eficiencia hidráulica, mínima infiltración e intermedia |
 | Vertederos y orificios | Francis, rectangular general, triangular, Cipolletti, cresta ancha/Creager, orificios; Q↔H |
 
+## Datos guardados
+
+Todo lo que se ingresa (valores, opciones, secciones y la tabla de coordenadas) se guarda
+automáticamente en el navegador (`localStorage`) y se recupera al volver a abrir la página,
+incluido el último módulo usado. Cada módulo tiene un botón **Restablecer valores**, y al pie
+de la página está **Borrar todos los datos guardados**. Los datos quedan solo en ese navegador:
+no se envían a ningún servidor.
+
 ## Uso
 
 ```bash
