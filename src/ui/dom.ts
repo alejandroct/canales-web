@@ -108,6 +108,14 @@ export class FieldSet {
     return v === '' ? NaN : Number(v);
   }
 
+  /** Escribe un valor en un campo (y lo guarda). */
+  setValue(key: string, value: string): void {
+    const inp = this.inputs.get(key);
+    if (!inp) return;
+    inp.value = value;
+    if (this.storeKey) setStored(`${this.storeKey}.${key}`, value);
+  }
+
   has(key: string): boolean {
     return this.inputs.has(key);
   }

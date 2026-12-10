@@ -21,12 +21,19 @@ Versión web de cálculos de hidráulica de canales al estilo de HCanales (unida
 
 En **Sección por coordenadas → Importar de Civil 3D…**:
 
+- **Texto del comando LIST** — lo más rápido: seleccione la polilínea en Civil 3D/AutoCAD,
+  escriba `LIST`, copie el texto de la ventana de comandos (F2) y péguelo. Funciona en inglés
+  y en español, con punto o coma decimal.
+- **Polilínea cerrada** (el área mojada dibujada como contorno): se usa el borde inferior,
+  aunque sea irregular, como fondo y taludes, y el borde superior como nivel de agua; el
+  módulo pasa a calcular el caudal para esa cota.
+
 - **LandXML (.xml)** — recomendado. En Civil 3D: *Salida → Exportar a LandXML*, incluyendo las
   secciones transversales del alineamiento (líneas de muestreo). Se elige alineamiento, estación y
   superficie (terreno natural o corredor), con offset y cota reales.
 - **DXF (.dxf, ASCII)** — la vista de sección convertida a objetos de AutoCAD (*Exportar a AutoCAD*
   o *Descomponer*). Se elige la polilínea, se indica la exageración vertical de la vista y,
-  opcionalmente, la cota real del punto más bajo (el DXF no la guarda).
+  opcionalmente, la cota real del punto más bajo (si no se indica, se conserva la Y del dibujo).
 - **Texto o CSV** — dos columnas: offset y cota (por ejemplo, un reporte de Civil 3D).
 
 Se puede recortar entre dos offsets y asignar una rugosidad por defecto a todos los tramos.

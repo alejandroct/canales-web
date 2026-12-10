@@ -194,28 +194,106 @@ export function parseDxfPolylines(dxf: string): DxfPolyline[] {
 }
 
 export interface DxfToSectionOptions {
-  /** Exageración vertical de la vista de sección (cota = Δy / VE) */
+  /** Exageración vertical de la vista de sección (cota = Δy / VE); 1 si está dibujada a escala real */
   verticalExaggeration: number;
   /** Escala horizontal (offset = Δx / escala); normalmente 1 */
   horizontalScale?: number;
-  /** Cota real del punto más bajo (opcional): si no se da, el fondo queda en 0 */
+  /** Cota real del punto más bajo. Si no se da, se conserva la Y del dibujo. */
   bottomElevation?: number;
 }
 
+/** Una línea leída de un dibujo CAD (polilínea del DXF o texto del comando LIST). */
+export interface CadShape {
+  points: XY[];
+  closed: boolean;
+}
+
+export interface SectionFromShape {
+  /** (offset, cota) de izquierda a derecha */
+  points: XY[];
+  /** Polilínea cerrada: cota media del borde superior (posible superficie de agua) */
+  waterLevel?: number;
+  /** Diferencia de cotas a lo largo del borde superior (0 si es horizontal) */
+  waterLevelSpread?: number;
+  fromClosed: boolean;
+}
+
 /**
- * Convierte una polilínea dibujada en coordenadas del plano a (offset, cota):
- * el offset se mide desde el primer punto (de izquierda a derecha) y la cota desde el punto más bajo.
+ * Separa un contorno cerrado (p. ej. el área mojada dibujada como polilínea cerrada) en su
+ * borde inferior (fondo y taludes) y su borde superior (superficie de agua), cortando en los
+ * vértices extremos izquierdo y derecho.
  */
-export function dxfToSection(pl: DxfPolyline, o: DxfToSectionOptions): XY[] {
+export function splitClosedSection(ring: XY[]): { ground: XY[]; top: XY[] } {
+  let pts = ring.slice();
+  if (pts.length > 2) {
+    const [a, b] = [pts[0], pts[pts.length - 1]];
+    if (Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9) pts = pts.slice(0, -1);
+  }
+  if (pts.length < 3) throw new HydraulicError('El contorno cerrado necesita al menos 3 vértices.');
+  // Extremos: menor y mayor x; en empate (pared vertical), el vértice más alto.
+  let iL = 0;
+  let iR = 0;
+  pts.forEach(([x, y], i) => {
+    const [lx, ly] = pts[iL];
+    const [rx, ry] = pts[iR];
+    if (x < lx - 1e-9 || (Math.abs(x - lx) <= 1e-9 && y > ly)) iL = i;
+    if (x > rx + 1e-9 || (Math.abs(x - rx) <= 1e-9 && y > ry)) iR = i;
+  });
+  const n = pts.length;
+  const walk = (dir: 1 | -1): XY[] => {
+    const out: XY[] = [pts[iL]];
+    let i = iL;
+    while (i !== iR) {
+      i = (i + dir + n) % n;
+      out.push(pts[i]);
+    }
+    return out;
+  };
+  const a = walk(1);
+  const b = walk(-1);
+  const meanY = (c: XY[]) => {
+    const inner = c.length > 2 ? c.slice(1, -1) : c;
+    return inner.reduce((s, p) => s + p[1], 0) / inner.length;
+  };
+  return meanY(a) <= meanY(b) ? { ground: a, top: b } : { ground: b, top: a };
+}
+
+/**
+ * Convierte una línea del dibujo a (offset, cota). El offset se mide desde el punto de la
+ * izquierda. Si la línea es cerrada, se usa su borde inferior como sección y el superior
+ * como nivel de agua.
+ */
+export function shapeToSection(shape: CadShape, o: DxfToSectionOptions): SectionFromShape {
   if (!(o.verticalExaggeration > 0)) throw new HydraulicError('La exageración vertical debe ser mayor que cero.');
   const hs = o.horizontalScale && o.horizontalScale > 0 ? o.horizontalScale : 1;
-  let pts = pl.points.slice();
-  if (pl.closed) throw new HydraulicError('La polilínea es cerrada: elija la línea de terreno (abierta) de la sección.');
-  if (pts[0][0] > pts[pts.length - 1][0]) pts = pts.reverse();
+  let pts = shape.points.slice();
+  const first = pts[0];
+  const last = pts[pts.length - 1];
+  const closed = shape.closed || (pts.length > 3 && Math.abs(first[0] - last[0]) < 1e-9 && Math.abs(first[1] - last[1]) < 1e-9);
+  let top: XY[] | undefined;
+  if (closed) {
+    const parts = splitClosedSection(pts);
+    pts = parts.ground;
+    top = parts.top;
+  } else if (pts[0][0] > pts[pts.length - 1][0]) {
+    pts = pts.reverse();
+  }
   const x0 = pts[0][0];
   const ymin = Math.min(...pts.map((p) => p[1]));
-  const base = o.bottomElevation ?? 0;
-  return pts.map(([x, y]) => [(x - x0) / hs, base + (y - ymin) / o.verticalExaggeration]);
+  const base = o.bottomElevation ?? ymin;
+  const z = (y: number) => base + (y - ymin) / o.verticalExaggeration;
+  const out: SectionFromShape = { points: pts.map(([x, y]) => [(x - x0) / hs, z(y)]), fromClosed: closed };
+  if (top) {
+    const ys = top.map((p) => z(p[1]));
+    out.waterLevel = ys.reduce((s, v) => s + v, 0) / ys.length;
+    out.waterLevelSpread = Math.max(...ys) - Math.min(...ys);
+  }
+  return out;
+}
+
+/** Compatibilidad: polilínea del DXF a puntos (offset, cota). */
+export function dxfToSection(pl: DxfPolyline, o: DxfToSectionOptions): XY[] {
+  return shapeToSection(pl, o).points;
 }
 
 // ---------------------------------------------------------------------------
@@ -239,6 +317,28 @@ export function parseXYText(text: string): XY[] {
   }
   if (out.length < 2) throw new HydraulicError('No se encontraron al menos dos filas con offset y cota.');
   return out;
+}
+
+/**
+ * Texto copiado de AutoCAD/Civil 3D: la salida del comando LIST (líneas con "X=… Y=…",
+ * en inglés o en español) o dos columnas de números. Detecta si la polilínea es cerrada.
+ */
+export function parseCadText(text: string): CadShape {
+  const re = /X\s*=\s*(-?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?)\s*,?\s*Y\s*=\s*(-?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?)/g;
+  const pts: XY[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    // Los arcos de la polilínea listan su centro ("center"/"centro"): no es un vértice.
+    if (/cent(er|ro)/i.test(line)) continue;
+    let m: RegExpExecArray | null;
+    re.lastIndex = 0;
+    while ((m = re.exec(line))) pts.push([Number(m[1].replace(',', '.')), Number(m[2].replace(',', '.'))]);
+  }
+  if (pts.length >= 2) {
+    // LIST de una polilínea: el primer "X= Y=" puede repetirse como último vértice si se cerró a mano.
+    const closed = /\b(closed|cerrad[ao])\b/i.test(text) && !/\b(open|abiert[ao])\b/i.test(text);
+    return { points: pts, closed };
+  }
+  return { points: parseXYText(text), closed: false };
 }
 
 /** Deja solo los puntos entre dos offsets (con interpolación en los bordes) y ordena de izquierda a derecha. */

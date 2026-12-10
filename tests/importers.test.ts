@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { clipOffsets, dxfToSection, formatStation, parseDxfPolylines, parseLandXmlSections, parseXYText } from '../src/engine';
+import { clipOffsets, dxfToSection, formatStation, parseCadText, parseDxfPolylines, parseLandXmlSections, parseXYText, shapeToSection, splitClosedSection } from '../src/engine';
 
 const fixture = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
 
@@ -38,8 +38,8 @@ describe('DXF', () => {
     const pts = dxfToSection(pls[0], { verticalExaggeration: 10, bottomElevation: 97 });
     expect(pts).toEqual([[0, 100], [6, 97], [14, 97], [20, 100]]);
   });
-  it('rechaza polilíneas cerradas', () => {
-    expect(() => dxfToSection(pls[1], { verticalExaggeration: 1 })).toThrow(/cerrada/);
+  it('sin cota indicada conserva la Y del dibujo', () => {
+    expect(dxfToSection(pls[0], { verticalExaggeration: 1 })).toEqual([[0, 500], [6, 470], [14, 470], [20, 500]]);
   });
 });
 
@@ -53,5 +53,59 @@ describe('texto y recorte por offsets', () => {
     expect(pts[0]).toEqual([-12, 101.5]);
     expect(pts[pts.length - 1]).toEqual([12, 101.5]);
     expect(pts).toHaveLength(4);
+  });
+});
+
+// Canal dibujado como contorno cerrado (como en Civil 3D): borde superior = superficie de agua
+const LIST_EN = `
+                  LWPOLYLINE  Layer: "CANAL"
+                            Space: Model space
+                   Handle = 2a5
+            Closed
+    Constant width    0.0000
+              area   112.3456
+         perimeter   245.1234
+
+          at point  X=1000.0000  Y= 101.0000  Z=   0.0000
+          at point  X=1005.0000  Y= 100.0000  Z=   0.0000
+          at point  X=1060.0000  Y= 100.0300  Z=   0.0000
+          at point  X=1115.0000  Y= 100.0500  Z=   0.0000
+          at point  X=1120.0000  Y= 101.0000  Z=   0.0000
+`;
+const LIST_ES = LIST_EN.replace(/at point/g, 'en punto').replace('Closed', 'Cerrada').replace(/(\d)\.(\d)/g, '$1,$2');
+
+describe('polilíneas cerradas y comando LIST', () => {
+  it('lee la salida de LIST en inglés y en español (coma decimal)', () => {
+    for (const t of [LIST_EN, LIST_ES]) {
+      const shape = parseCadText(t);
+      expect(shape.closed).toBe(true);
+      expect(shape.points).toHaveLength(5);
+      expect(shape.points[2]).toEqual([1060, 100.03]);
+    }
+  });
+
+  it('ignora el centro de los arcos', () => {
+    const t = 'at point X=0 Y=1 Z=0\n bulge 0.2\n center X=5 Y=-3 Z=0\n at point X=10 Y=1 Z=0';
+    expect(parseCadText(t).points).toEqual([[0, 1], [10, 1]]);
+  });
+
+  it('contorno cerrado: fondo = borde inferior, nivel de agua = borde superior', () => {
+    const r = shapeToSection(parseCadText(LIST_EN), { verticalExaggeration: 1 });
+    expect(r.fromClosed).toBe(true);
+    expect(r.points).toEqual([[0, 101], [5, 100], [60, 100.03], [115, 100.05], [120, 101]]);
+    expect(r.waterLevel).toBe(101);
+    expect(r.waterLevelSpread).toBe(0);
+  });
+
+  it('el contorno puede estar dibujado en cualquier sentido y con el primer vértice repetido', () => {
+    const ring: [number, number][] = [[120, 101], [0, 101], [5, 100], [115, 100], [120, 101]];
+    const { ground, top } = splitClosedSection(ring);
+    expect(ground).toEqual([[0, 101], [5, 100], [115, 100], [120, 101]]);
+    expect(top).toEqual([[0, 101], [120, 101]]);
+  });
+
+  it('pared vertical en el extremo: el fondo incluye la pared', () => {
+    const { ground } = splitClosedSection([[0, 2], [0, 0], [4, 0], [4, 2]]);
+    expect(ground).toEqual([[0, 2], [0, 0], [4, 0], [4, 2]]);
   });
 });

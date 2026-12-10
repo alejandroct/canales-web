@@ -254,7 +254,7 @@ export function coordsModule(): Module {
       return;
     }
     panel = importPanel(
-      (pts, n, label) => {
+      ({ points: pts, n, label, waterLevel }) => {
         const hasData = rows.some((r) => r.a.trim() !== '' || r.b.trim() !== '');
         if (hasData && !confirm(`Se reemplazarán los ${rows.length} puntos actuales por ${pts.length} puntos importados. ¿Continuar?`)) return;
         const r4 = (v: number) => String(Number(v.toFixed(4)));
@@ -263,7 +263,18 @@ export function coordsModule(): Module {
         mode = 'absolutas';
         (unitSel.el.querySelector('select') as HTMLSelectElement).value = 'm';
         (modeSel.el.querySelector('select') as HTMLSelectElement).value = 'absolutas';
-        importNote.replaceChildren(noteBox(`Importado: ${label}. Marque las divisiones (Div.) y ajuste la rugosidad de cada tramo si hace falta.`));
+        if (waterLevel !== undefined) {
+          // Contorno cerrado: calcular el caudal con el nivel de agua dibujado
+          calc = 'W';
+          (calcSel.el.querySelector('select') as HTMLSelectElement).value = 'W';
+          setHydFields();
+          hyd.setValue('W', String(Number(waterLevel.toFixed(4))));
+        }
+        importNote.replaceChildren(
+          noteBox(
+            `Importado: ${label}.${waterLevel !== undefined ? ` Nivel de agua del dibujo: ${fmt(waterLevel, 3)} m (cálculo de caudal para esa cota).` : ''} Marque las divisiones (Div.) y ajuste la rugosidad de cada tramo si hace falta.`,
+          ),
+        );
         renderTable();
         schedule(0);
         togglePanel();
