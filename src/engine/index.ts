@@ -8,3 +8,4 @@ export * from './design';
 export * from './weirs';
 export * from './polygon';
 export * from './importers';
+export * from './xlsx';

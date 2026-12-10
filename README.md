@@ -17,9 +17,13 @@ Versión web de cálculos de hidráulica de canales al estilo de HCanales (unida
 | Máxima eficiencia | Máxima eficiencia hidráulica, mínima infiltración e intermedia |
 | Vertederos y orificios | Francis, rectangular general, triangular, Cipolletti, cresta ancha/Creager, orificios; Q↔H |
 
-## Importar secciones de Civil 3D
+## Importar secciones (Excel, Civil 3D)
 
-En **Sección por coordenadas → Importar de Civil 3D…**:
+En **Sección por coordenadas → Importar Excel o Civil 3D…**:
+
+- **Excel (.xlsx)** — se elige la hoja y las columnas X (offset) e Y (cota). Las detecta por el
+  encabezado (X, Y, offset, cota…) y salta una columna de numeración de puntos. Los archivos
+  .xls antiguos hay que guardarlos antes como .xlsx.
 
 - **Texto del comando LIST** — lo más rápido: seleccione la polilínea en Civil 3D/AutoCAD,
   escriba `LIST`, copie el texto de la ventana de comandos (F2) y péguelo. Funciona en inglés

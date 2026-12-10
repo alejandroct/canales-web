@@ -11,6 +11,10 @@ import {
   parseCadText,
   parseDxfPolylines,
   parseLandXmlSections,
+  guessColumns,
+  readXlsx,
+  Sheet,
+  sheetPoints,
   shapeToSection,
   XY,
 } from '../engine';
@@ -19,7 +23,8 @@ import { errorBox, fmt, h, noteBox } from './dom';
 type Source =
   | { kind: 'landxml'; name: string; alignments: LandXmlAlignment[] }
   | { kind: 'dxf'; name: string; polylines: DxfPolyline[] }
-  | { kind: 'shape'; name: string; shape: CadShape };
+  | { kind: 'shape'; name: string; shape: CadShape }
+  | { kind: 'xlsx'; name: string; sheets: Sheet[] };
 
 export interface ImportResult {
   points: XY[];
@@ -61,7 +66,7 @@ const num = (s: string) => {
 export function importPanel(onLoad: (r: ImportResult) => void, onClose: () => void): HTMLElement {
   let current: (() => Candidate) | undefined;
 
-  const fileInput = h('input', { type: 'file', accept: '.xml,.landxml,.dxf,.csv,.txt', onchange: () => readFile() }) as HTMLInputElement;
+  const fileInput = h('input', { type: 'file', accept: '.xlsx,.xlsm,.xls,.xml,.landxml,.dxf,.csv,.txt', onchange: () => readFile() }) as HTMLInputElement;
   const pasteArea = h('textarea', {
     rows: 5,
     spellcheck: false,
@@ -95,6 +100,7 @@ export function importPanel(onLoad: (r: ImportResult) => void, onClose: () => vo
     reset();
     if (src.kind === 'landxml') buildLandXml(src.alignments);
     else if (src.kind === 'dxf') buildDxf(src);
+    else if (src.kind === 'xlsx') buildXlsx(src);
     else buildShape(() => src.shape, src.name);
     update();
   }
@@ -105,8 +111,12 @@ export function importPanel(onLoad: (r: ImportResult) => void, onClose: () => vo
     if (!f) return;
     pasteArea.value = '';
     try {
-      const text = await f.text();
       const ext = f.name.toLowerCase().split('.').pop() ?? '';
+      if (ext === 'xlsx' || ext === 'xlsm' || ext === 'xls') {
+        setSource({ kind: 'xlsx', name: f.name, sheets: await readXlsx(await f.arrayBuffer()) });
+        return;
+      }
+      const text = await f.text();
       if (ext === 'xml' || ext === 'landxml' || /^\s*(<\?xml|<LandXML)/i.test(text)) {
         setSource({ kind: 'landxml', name: f.name, alignments: parseLandXmlSections(text) });
       } else if (ext === 'dxf' || /^\s*0\s*\r?\nSECTION/.test(text)) {
@@ -179,6 +189,43 @@ export function importPanel(onLoad: (r: ImportResult) => void, onClose: () => vo
     };
   }
 
+  function buildXlsx(src: { name: string; sheets: Sheet[] }) {
+    const usable = src.sheets.filter((sh) => {
+      try {
+        guessColumns(sh.rows);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    if (!usable.length) throw new Error('Ninguna hoja del libro tiene dos columnas con números (X e Y).');
+    const sheetSel = selectEl(usable.map((sh, i) => [String(i), sh.name]), () => {
+      fillColumns();
+      update();
+    });
+    const xSel = selectEl([], () => update());
+    const ySel = selectEl([], () => update());
+    const fillColumns = () => {
+      const g = guessColumns(usable[Number(sheetSel.value)].rows);
+      for (const sel of [xSel, ySel]) sel.replaceChildren(...g.columns.map((c) => h('option', { value: String(c.index) }, `${c.label} (${c.count} números)`)));
+      xSel.value = String(g.x);
+      ySel.value = String(g.y);
+    };
+    fillColumns();
+    const name = src.name.replace(/\.[^.]+$/, '');
+    buildShape(
+      () => ({ points: sheetPoints(usable[Number(sheetSel.value)].rows, Number(xSel.value), Number(ySel.value)), closed: false }),
+      name,
+      h(
+        'div',
+        {},
+        ...(usable.length > 1 ? [field('Hoja', sheetSel)] : []),
+        h('div', { class: 'imp-row imp-row-2' }, field('Columna X (offset)', xSel), field('Columna Y (cota)', ySel)),
+      ),
+    );
+    current = ((base) => () => ({ ...base(), label: `${name} · ${usable[Number(sheetSel.value)].name}` }))(current!);
+  }
+
   function buildDxf(src: { name: string; polylines: DxfPolyline[] }) {
     const pls = src.polylines;
     const plSel = selectEl(
@@ -242,12 +289,12 @@ export function importPanel(onLoad: (r: ImportResult) => void, onClose: () => vo
   return h(
     'fieldset',
     { class: 'fields import-panel' },
-    h('legend', {}, 'Importar sección de Civil 3D'),
+    h('legend', {}, 'Importar sección (Excel, Civil 3D)'),
     h(
       'small',
       { class: 'hint' },
       'Lo más rápido: en Civil 3D seleccione la polilínea, escriba LIST, copie el texto de la ventana de comandos (F2) y péguelo abajo. ',
-      'También acepta archivos LandXML (secciones de líneas de muestreo), DXF y texto/CSV.',
+      'También acepta archivos de Excel (.xlsx), LandXML (secciones de líneas de muestreo), DXF y texto/CSV.',
     ),
     field('Texto copiado de AutoCAD / Civil 3D', pasteArea),
     field('O un archivo', fileInput),

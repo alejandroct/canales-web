@@ -288,7 +288,7 @@ export function coordsModule(): Module {
   const toolbar = h(
     'div',
     { class: 'toolbar' },
-    h('button', { type: 'button', class: 'btn primary', onclick: () => togglePanel() }, 'Importar de Civil 3D…'),
+    h('button', { type: 'button', class: 'btn primary', onclick: () => togglePanel() }, 'Importar Excel o Civil 3D…'),
     h('button', { type: 'button', class: 'btn', onclick: () => {
       rows.push({ a: '', b: '', n: '', divide: false });
       renderTable();
