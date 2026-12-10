@@ -186,6 +186,8 @@ table.coords input[type='text'] { width: 100%; min-width: 0; font: inherit; font
 table.coords input[type='text']:hover { border-color: var(--border); }
 table.coords input[type='text']:focus { outline: 2px solid var(--accent); background: var(--surface-0); }
 table.coords tr.sel td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.inline { display: flex; gap: 0.4rem; }
+.inline input { flex: 1; min-width: 0; font: inherit; padding: 0.4rem 0.55rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-0); color: var(--text-primary); }
 .toolbar { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .btn { font: inherit; font-size: 0.85rem; padding: 0.35rem 0.7rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-0); color: var(--text-primary); cursor: pointer; }
 .btn:hover { border-color: var(--accent); }

@@ -312,12 +312,44 @@ export function coordsModule(): Module {
     copyBtn,
   );
 
+  // Rugosidad para todos los tramos de una vez
+  const nAllId = `nall-${Math.random().toString(36).slice(2, 8)}`;
+  const nAll = h('input', { id: nAllId, type: 'text', inputmode: 'decimal', placeholder: 'p. ej. 0.014', value: rows[1]?.n ?? '' }) as HTMLInputElement;
+  const applyN = () => {
+    const v = num(nAll.value);
+    if (!(v > 0)) {
+      nAll.setCustomValidity('Ingrese un n mayor que cero');
+      nAll.reportValidity();
+      return;
+    }
+    nAll.setCustomValidity('');
+    rows.forEach((r, i) => {
+      if (i > 0) r.n = String(v);
+    });
+    renderTable();
+    schedule(0);
+  };
+  nAll.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      applyN();
+    }
+  });
+  const nAllRow = h(
+    'div',
+    { class: 'field' },
+    h('label', { for: nAllId }, 'Rugosidad n para todos los tramos'),
+    h('div', { class: 'inline' }, nAll, h('button', { type: 'button', class: 'btn', onclick: applyN }, 'Aplicar a todos')),
+    h('small', { class: 'hint' }, 'O escriba una n distinta en cada fila de la columna "n tramo" (rugosidad del tramo que llega a ese punto).'),
+  );
+
   const tableBox = h(
     'fieldset',
     { class: 'fields' },
     h('legend', {}, 'Puntos de la sección'),
     unitSel.el,
     modeSel.el,
+    nAllRow,
     h('small', { class: 'hint' }, 'Pegue desde Excel (Ctrl+V) en cualquier celda: columnas x, y, n, división. Enter baja a la fila siguiente y crea una nueva al final. En modo diferencial la primera fila es el punto de partida.'),
     h('div', { class: 'coords-wrap' }, table),
     toolbar,
@@ -434,12 +466,26 @@ export function coordsModule(): Module {
 
 // ---------------------------------------------------------------------------
 
+/** Rugosidad usada: única si todos los tramos mojados tienen la misma n; si no, la equivalente. */
+function roughnessRow(ps: PolySection, r: PolyResult): [string, string, string] {
+  const wetN = ps.segments.filter((sg) => Math.min(sg.z1, sg.z2) < r.W).map((sg) => sg.n);
+  const lo = Math.min(...wetN);
+  const hi = Math.max(...wetN);
+  if (hi - lo < 1e-12) return ['Rugosidad n (todos los tramos mojados)', fmt(lo), ''];
+  const wet = r.subsections.filter((p) => p.P > 0);
+  const P = wet.reduce((a, p) => a + p.P, 0);
+  const nEq = Math.pow(wet.reduce((a, p) => a + p.P * Math.pow(p.n, 1.5), 0) / P, 2 / 3);
+  return [`Rugosidad n equivalente (Horton–Einstein; tramos de ${fmt(lo)} a ${fmt(hi)})`, fmt(nEq), ''];
+}
+
 function results(ps: PolySection, r: PolyResult, S: number): HTMLElement[] {
   const crit = r.criticalLevels;
   const els: HTMLElement[] = [
     kvTable(
       [
         ['Caudal Q', fmt(r.Q), 'm³/s'],
+        roughnessRow(ps, r),
+        ['Pendiente S', fmt(S), 'm/m'],
         ['Cota de la superficie de agua', fmt(r.W), 'm'],
         ['Tirante máximo y (desde el punto más bajo)', fmt(r.y), 'm'],
         ['Área hidráulica A', fmt(r.A), 'm²'],
