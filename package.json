@@ -1,0 +1,19 @@
+{
+  "name": "hcanales-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Cálculos de hidráulica de canales (tirante normal, crítico, resalto, remanso, secciones compuestas, diseño, vertederos y orificios)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vite": "^6.0.0",
+    "vitest": "^3.0.0"
+  }
+}
