@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2">
+  <Units><Metric linearUnit="meter" areaUnit="squareMeter" volumeUnit="cubicMeter" angularUnit="decimal degrees"/></Units>
+  <Alignments name="">
+    <Alignment name="Eje Canal &amp; Dique" length="100" staStart="0">
+      <CoordGeom><Line><Start>0 0</Start><End>0 100</End></Line></CoordGeom>
+      <CrossSects>
+        <CrossSect sta="20.000000" name="SL-1">
+          <CrossSectSurf name="Terreno Natural">
+            <PntList2D>-15.000 103.000 -9.000 100.000 -2.000 100.000 2.000 98.000 6.000 98.000 10.000 100.000 15.000 103.000</PntList2D>
+          </CrossSectSurf>
+          <DesignCrossSectSurf name="Corredor - Superficie" side="right" closedArea="false">
+            <CrossSectPnt code="EjeCanal">-3.0 98.5</CrossSectPnt>
+            <CrossSectPnt>0.0 97.5</CrossSectPnt>
+            <CrossSectPnt>3.0 98.5</CrossSectPnt>
+          </DesignCrossSectSurf>
+        </CrossSect>
+        <CrossSect sta="1040.5" name="SL-2">
+          <CrossSectSurf name="Terreno Natural">
+            <PntList2D>-10 101 0 99 10 101</PntList2D>
+          </CrossSectSurf>
+        </CrossSect>
+      </CrossSects>
+    </Alignment>
+  </Alignments>
+</LandXML>

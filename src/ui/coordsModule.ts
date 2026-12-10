@@ -20,6 +20,7 @@ import {
 } from '../engine';
 import { dataTable, errorBox, FieldSet, fmt, h, kvTable, Module, noteBox, s, select } from './dom';
 import { niceTicks } from './drawings';
+import { importPanel } from './importPanel';
 import { getChoice, getStored, setStored } from './store';
 
 interface RowState {
@@ -243,9 +244,40 @@ export function coordsModule(): Module {
     }
   } }, 'Copiar para Excel');
 
+  // Importación desde Civil 3D (LandXML, DXF) o texto
+  const importNote = h('div', {});
+  let panel: HTMLElement | undefined;
+  const togglePanel = () => {
+    if (panel) {
+      panel.remove();
+      panel = undefined;
+      return;
+    }
+    panel = importPanel(
+      (pts, n, label) => {
+        const hasData = rows.some((r) => r.a.trim() !== '' || r.b.trim() !== '');
+        if (hasData && !confirm(`Se reemplazarán los ${rows.length} puntos actuales por ${pts.length} puntos importados. ¿Continuar?`)) return;
+        const r4 = (v: number) => String(Number(v.toFixed(4)));
+        rows = pts.map(([x, z], i) => ({ a: r4(x), b: r4(z), n: i === 0 ? '' : String(n), divide: false }));
+        unit = 'm';
+        mode = 'absolutas';
+        (unitSel.el.querySelector('select') as HTMLSelectElement).value = 'm';
+        (modeSel.el.querySelector('select') as HTMLSelectElement).value = 'absolutas';
+        importNote.replaceChildren(noteBox(`Importado: ${label}. Marque las divisiones (Div.) y ajuste la rugosidad de cada tramo si hace falta.`));
+        renderTable();
+        schedule(0);
+        togglePanel();
+      },
+      () => togglePanel(),
+    );
+    tableBox.after(panel);
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
   const toolbar = h(
     'div',
     { class: 'toolbar' },
+    h('button', { type: 'button', class: 'btn primary', onclick: () => togglePanel() }, 'Importar de Civil 3D…'),
     h('button', { type: 'button', class: 'btn', onclick: () => {
       rows.push({ a: '', b: '', n: '', divide: false });
       renderTable();
@@ -278,6 +310,7 @@ export function coordsModule(): Module {
     h('small', { class: 'hint' }, 'Pegue desde Excel (Ctrl+V) en cualquier celda: columnas x, y, n, división. Enter baja a la fila siguiente y crea una nueva al final. En modo diferencial la primera fila es el punto de partida.'),
     h('div', { class: 'coords-wrap' }, table),
     toolbar,
+    importNote,
   );
 
   // -------------------------------------------------------------------------

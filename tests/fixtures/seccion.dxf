@@ -1,0 +1,82 @@
+  0
+SECTION
+  2
+BLOCKS
+  0
+BLOCK
+  8
+0
+  2
+*U12
+ 70
+1
+  0
+LWPOLYLINE
+  8
+C-SECC-TERRENO
+ 90
+4
+ 70
+0
+ 10
+1000.0
+ 20
+500.0
+ 10
+1006.0
+ 20
+470.0
+ 10
+1014.0
+ 20
+470.0
+ 10
+1020.0
+ 20
+500.0
+  0
+ENDBLK
+  0
+ENDSEC
+  0
+SECTION
+  2
+ENTITIES
+  0
+POLYLINE
+  8
+MARCO
+ 66
+1
+ 70
+1
+  0
+VERTEX
+  8
+MARCO
+ 10
+0
+ 20
+0
+  0
+VERTEX
+  8
+MARCO
+ 10
+5
+ 20
+0
+  0
+VERTEX
+  8
+MARCO
+ 10
+5
+ 20
+5
+  0
+SEQEND
+  0
+ENDSEC
+  0
+EOF

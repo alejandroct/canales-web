@@ -17,6 +17,21 @@ Versión web de cálculos de hidráulica de canales al estilo de HCanales (unida
 | Máxima eficiencia | Máxima eficiencia hidráulica, mínima infiltración e intermedia |
 | Vertederos y orificios | Francis, rectangular general, triangular, Cipolletti, cresta ancha/Creager, orificios; Q↔H |
 
+## Importar secciones de Civil 3D
+
+En **Sección por coordenadas → Importar de Civil 3D…**:
+
+- **LandXML (.xml)** — recomendado. En Civil 3D: *Salida → Exportar a LandXML*, incluyendo las
+  secciones transversales del alineamiento (líneas de muestreo). Se elige alineamiento, estación y
+  superficie (terreno natural o corredor), con offset y cota reales.
+- **DXF (.dxf, ASCII)** — la vista de sección convertida a objetos de AutoCAD (*Exportar a AutoCAD*
+  o *Descomponer*). Se elige la polilínea, se indica la exageración vertical de la vista y,
+  opcionalmente, la cota real del punto más bajo (el DXF no la guarda).
+- **Texto o CSV** — dos columnas: offset y cota (por ejemplo, un reporte de Civil 3D).
+
+Se puede recortar entre dos offsets y asignar una rugosidad por defecto a todos los tramos.
+El archivo `.dwg` no se puede leer directamente en el navegador.
+
 ## Datos guardados
 
 Todo lo que se ingresa (valores, opciones, secciones y la tabla de coordenadas) se guarda
