@@ -4,13 +4,22 @@
  * ("remanso.method", "normal.data.Q", ...) para poder restablecer un módulo a la vez.
  */
 
-const STORAGE_KEY = 'hcanales-web:v1';
+const STORAGE_KEY = 'canales-web:v1';
+/** Clave con el nombre anterior de la aplicación: sus datos se traen una vez. */
+const LEGACY_KEY = 'hcanales-web:v1';
 
 let data: Record<string, unknown> = {};
 let available = false;
 
 try {
-  const raw = window.localStorage.getItem(STORAGE_KEY);
+  let raw = window.localStorage.getItem(STORAGE_KEY);
+  if (raw === null) {
+    raw = window.localStorage.getItem(LEGACY_KEY);
+    if (raw !== null) {
+      window.localStorage.setItem(STORAGE_KEY, raw);
+      window.localStorage.removeItem(LEGACY_KEY);
+    }
+  }
   data = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
   available = true;
 } catch {

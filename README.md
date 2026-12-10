@@ -1,6 +1,7 @@
-# HCanales Web
+# Canales Web
 
-Versión web de cálculos de hidráulica de canales al estilo de HCanales (unidades SI, g = 9.81 m/s²).
+Aplicación web de cálculos de hidráulica de canales (unidades SI, g = 9.81 m/s²). Sigue los
+métodos clásicos de diseño de canales del programa HCanales (Máximo Villón).
 
 ## Módulos
 

@@ -48,7 +48,7 @@ function show(): void {
     if (a.dataset.id === current.id) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  document.title = `${current.title} — HCanales Web`;
+  document.title = `${current.title} — Canales Web`;
   setStored('ui.module', current.id);
 }
 
@@ -79,7 +79,7 @@ document.getElementById('app')!.append(
   h(
     'header',
     { class: 'top' },
-    h('h1', {}, 'HCanales ', h('span', {}, 'Web')),
+    h('h1', {}, 'Canales ', h('span', {}, 'Web')),
     h('p', {}, 'Hidráulica de canales · unidades SI · g = 9.81 m/s²'),
   ),
   h('div', { class: 'layout' }, nav, main),

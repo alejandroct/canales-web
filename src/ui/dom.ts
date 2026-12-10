@@ -32,7 +32,7 @@ export function s(tag: string, attrs: Record<string, string | number | undefined
   return el;
 }
 
-/** Formato numérico al estilo de HCanales: 4 decimales; más cifras para valores pequeños. */
+/** Formato numérico de la aplicación: 4 decimales; más cifras para valores pequeños. */
 export function fmt(v: number | undefined, digits = 4): string {
   if (v === undefined || Number.isNaN(v)) return '—';
   if (!Number.isFinite(v)) return '∞';
